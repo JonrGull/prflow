@@ -345,6 +345,7 @@ func TestLinearAPIKeyFromSecrets(t *testing.T) {
 		"NOT_THE_KEY=nope":                  "",
 	}
 
+	useLinearKeyCommand(t, "false")
 	for content, want := range tests {
 		home := t.TempDir()
 		t.Setenv("HOME", home)
@@ -367,6 +368,28 @@ func TestLinearAPIKeyFromSecrets(t *testing.T) {
 	if got := (&Config{}).LinearAPIKey(); got != "from_env" {
 		t.Errorf("env should win, got %q", got)
 	}
+}
+
+// With no env var and no ~/.secrets, the key comes from the password manager.
+func TestLinearAPIKeyFromPasswordManager(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("LINEAR_API_KEY", "")
+	useLinearKeyCommand(t, "echo", "lin_from_rbw")
+	if got := (&Config{}).LinearAPIKey(); got != "lin_from_rbw" {
+		t.Errorf("got %q, want the password manager's key", got)
+	}
+
+	useLinearKeyCommand(t, "false")
+	if got := (&Config{}).LinearAPIKey(); got != "" {
+		t.Errorf("a failing password manager should give no key, got %q", got)
+	}
+}
+
+func useLinearKeyCommand(t *testing.T, command ...string) {
+	t.Helper()
+	old := linearKeyCommand
+	linearKeyCommand = command
+	t.Cleanup(func() { linearKeyCommand = old })
 }
 
 // --- helpers ----------------------------------------------------------------

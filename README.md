@@ -195,8 +195,10 @@ enabled = true
 repo = "JonrGull/prflow"
 ```
 
-The Linear API key is read from `$LINEAR_API_KEY`, or from a
-`LINEAR_API_KEY=` line in `~/.secrets`. It is never stored in the config file.
+The Linear API key is read from `$LINEAR_API_KEY`, from a
+`LINEAR_API_KEY=` line in `~/.secrets`, or from a Bitwarden entry named
+`LINEAR_API_KEY` through [rbw](https://github.com/doy/rbw). It is never stored
+in the config file.
 
 Values the app writes for itself (when it last checked for an update, and any
 version you skipped) live in `prflow-state.toml` beside the config, so merely

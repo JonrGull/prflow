@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/JonrGull/prflow/internal/models"
+	"github.com/JonrGull/prflow/internal/run"
 
 	"github.com/pelletier/go-toml/v2"
 )
@@ -66,7 +67,8 @@ type Config struct {
 
 	// state holds machine-written values, persisted separately so that
 	// routine bookkeeping never rewrites the user's hand-edited TOML.
-	state *State
+	state     *State
+	linearKey string
 
 	// firstRun records that no config file existed, so the app can offer setup
 	// instead of dropping the user on an empty list.
@@ -522,11 +524,28 @@ func (c *Config) State() *State {
 	return c.state
 }
 
-// LinearAPIKey reads the Linear API key from env or ~/.secrets
+// linearKeyCommand is the password-manager fallback; tests replace it so they
+// never read the real key.
+var linearKeyCommand = []string{"rbw", "get", "LINEAR_API_KEY"}
+
+// LinearAPIKey reads the Linear API key from env, ~/.secrets, or Bitwarden
+// (through rbw), remembering what it found for the rest of the run.
 func (c *Config) LinearAPIKey() string {
 	if key := os.Getenv("LINEAR_API_KEY"); key != "" {
 		return key
 	}
+	if c.linearKey == "" {
+		c.linearKey = linearKeyFromSecrets()
+	}
+	if c.linearKey == "" {
+		if out, err := run.Output(run.Network, "", linearKeyCommand[0], linearKeyCommand[1:]...); err == nil {
+			c.linearKey = strings.TrimSpace(string(out))
+		}
+	}
+	return c.linearKey
+}
+
+func linearKeyFromSecrets() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return ""
